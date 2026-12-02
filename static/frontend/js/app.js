@@ -4,9 +4,6 @@
 (function () {
   "use strict";
 
-  var THEME_KEY = "rd-theme";
-
-  /* ---------- helpers ---------- */
   function $(selector, scope) {
     return (scope || document).querySelector(selector);
   }
@@ -20,64 +17,6 @@
   function bodyMessage(key, fallback) {
     var value = document.body && document.body.getAttribute("data-msg-" + key);
     return value || fallback;
-  }
-
-  /* ---------- theme ---------- */
-  function storedTheme() {
-    try {
-      return localStorage.getItem(THEME_KEY);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    syncThemeButtons(theme);
-  }
-
-  function toggleTheme() {
-    var next =
-      document.documentElement.getAttribute("data-theme") === "dark"
-        ? "light"
-        : "dark";
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch (e) {
-      /* storage unavailable */
-    }
-    applyTheme(next);
-  }
-
-  function syncThemeButtons(theme) {
-    $all("[data-theme-toggle]").forEach(function (btn) {
-      var use = $("use", btn);
-      if (use) {
-        use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
-      }
-      btn.setAttribute(
-        "aria-label",
-        theme === "dark"
-          ? bodyMessage("light", "切换到亮色模式")
-          : bodyMessage("dark", "切换到暗色模式")
-      );
-    });
-  }
-
-  function initTheme() {
-    var current = document.documentElement.getAttribute("data-theme");
-    if (!current) {
-      var preferred = storedTheme();
-      if (!preferred) {
-        preferred =
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light";
-      }
-      current = preferred;
-    }
-    applyTheme(current);
   }
 
   /* ---------- toast ---------- */
@@ -316,13 +255,6 @@
   /* ---------- global click bindings ---------- */
   function initGlobalClicks() {
     document.addEventListener("click", function (event) {
-      var toggle = event.target.closest("[data-theme-toggle]");
-      if (toggle) {
-        event.preventDefault();
-        toggleTheme();
-        return;
-      }
-
       var copyBtn = event.target.closest("[data-copy], [data-copy-from]");
       if (copyBtn) {
         event.preventDefault();
@@ -366,22 +298,18 @@
   }
 
   /* ---------- boot ---------- */
-  initTheme();
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       initNavbar();
       initTables();
       initModals();
       initGlobalClicks();
-      syncThemeButtons(document.documentElement.getAttribute("data-theme"));
     });
   } else {
     initNavbar();
     initTables();
     initModals();
     initGlobalClicks();
-    syncThemeButtons(document.documentElement.getAttribute("data-theme"));
   }
 
   window.rdToast = toast;

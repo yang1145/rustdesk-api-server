@@ -8,35 +8,19 @@
     <meta name="renderer" content="webkit">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script>
-        (function () {
-            try {
-                var theme = localStorage.getItem('rd-theme');
-                if (!theme) {
-                    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
+    <link rel="icon" type="image/svg+xml" href="{% static 'frontend/logo.svg' %}">
     <link rel="stylesheet" href="{% static 'frontend/vendor/bulma/bulma.min.css' %}">
     <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
     {% block link %}{% endblock %}
 </head>
 <body data-msg-copied="{% trans '已复制到剪贴板' %}"
-      data-msg-copy-failed="{% trans '复制失败，请手动复制' %}"
-      data-msg-dark="{% trans '切换到暗色模式' %}"
-      data-msg-light="{% trans '切换到亮色模式' %}">
+      data-msg-copy-failed="{% trans '复制失败，请手动复制' %}">
 {% include "_icons.html" %}
 
 <nav class="navbar app-navbar" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
         <a class="navbar-item brand" href="/">
-            <span class="brand-mark">
-                <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
-            </span>
+            <img class="brand-logo" src="{% static 'frontend/logo.svg' %}" alt="">
             <span class="brand-name">RustDesk API<small>Server Console</small></span>
         </a>
         <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false" data-target="mainNav">
@@ -86,11 +70,6 @@
 
         <div class="navbar-end">
             <div class="navbar-item">
-                <button type="button" class="icon-btn" data-theme-toggle aria-label="{% trans '切换主题' %}">
-                    <svg class="icon-svg" aria-hidden="true"><use href="#i-moon"></use></svg>
-                </button>
-            </div>
-            <div class="navbar-item">
                 <span class="user-chip">
                     <span class="avatar">{% if u.username %}{{ u.username|slice:":1"|upper }}{% else %}?{% endif %}</span>
                     <span class="user-meta">
@@ -115,9 +94,7 @@
 
 <footer class="app-footer">
     <span class="footer-brand">
-        <span class="brand-mark">
-            <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
-        </span>
+        <img class="brand-logo" src="{% static 'frontend/logo.svg' %}" alt="">
         RustDesk API Server
     </span>
     <span>Django &middot; Bulma &middot; Vanilla JS</span>

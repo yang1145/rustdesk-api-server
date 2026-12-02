@@ -1,4 +1,4 @@
-﻿{% load static %}
+{% load static %}
 {% load i18n %}
 {% load my_filters %}
 <!DOCTYPE html>
@@ -9,68 +9,25 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ "登录"|translate }} · RustDesk API Server</title>
-    <script>
-        (function () {
-            try {
-                var theme = localStorage.getItem('rd-theme');
-                if (!theme) {
-                    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
+    <link rel="icon" type="image/svg+xml" href="{% static 'frontend/logo.svg' %}">
     <link rel="stylesheet" href="{% static 'frontend/vendor/bulma/bulma.min.css' %}">
     <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
 </head>
 <body class="auth-page"
       data-msg-copied="{% trans '已复制到剪贴板' %}"
-      data-msg-copy-failed="{% trans '复制失败，请手动复制' %}"
-      data-msg-dark="{% trans '切换到暗色模式' %}"
-      data-msg-light="{% trans '切换到亮色模式' %}">
+      data-msg-copy-failed="{% trans '复制失败，请手动复制' %}">
 {% include "_icons.html" %}
 
-<button type="button" class="icon-btn auth-theme-toggle" data-theme-toggle aria-label="{% trans '切换主题' %}">
-    <svg class="icon-svg" aria-hidden="true"><use href="#i-moon"></use></svg>
-</button>
-
-<div class="auth-shell">
-    <section class="auth-brand">
-        <div class="auth-brand-top">
-            <span class="brand-mark">
-                <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
-            </span>
-            <span class="auth-brand-name">
-                RustDesk API Server
-                <small>Self-hosted Console</small>
-            </span>
-        </div>
-
-        <div class="auth-brand-copy">
-            <h2>安全、可控的<br>远程桌面管理台</h2>
-            <p>自建 RustDesk API 服务，集中管理设备、分享连接与访问日志，所有数据都留在你自己的服务器。</p>
-            <div class="auth-brand-points">
-                <span><svg class="icon-svg" aria-hidden="true"><use href="#i-check-circle"></use></svg>设备在线状态一目了然</span>
-                <span><svg class="icon-svg" aria-hidden="true"><use href="#i-check-circle"></use></svg>一键分享设备给其他用户</span>
-                <span><svg class="icon-svg" aria-hidden="true"><use href="#i-check-circle"></use></svg>完整的连接与文件传输日志</span>
-            </div>
-        </div>
-
-        <div style="position: relative; z-index: 1; font-size: .76rem; opacity: .7;">
-            Powered by Django &middot; Bulma
-        </div>
-    </section>
-
-    <section class="auth-form">
-        <div class="auth-mobile-brand">
-            <span class="brand-mark">
-                <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
-            </span>
+<div class="auth-card">
+    <div class="auth-head">
+        <img class="brand-logo" src="{% static 'frontend/logo.svg' %}" alt="">
+        <span class="auth-brand-name">
             RustDesk API Server
-        </div>
+            <small>Self-hosted Console</small>
+        </span>
+    </div>
 
+    <div class="auth-form">
         <h1>{{ "登录"|translate }}</h1>
         <p class="auth-sub">欢迎回来，请输入你的账号信息。</p>
 
@@ -79,25 +36,25 @@
         <form id="login-form" autocomplete="off" novalidate>
             <div class="field">
                 <label class="field-label" for="account">{{ "用户名"|translate }}</label>
-                <div class="control has-icons-left">
+                <div class="input-wrap">
+                    <span class="input-icon">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-user"></use></svg>
+                    </span>
                     <input class="input" type="text" id="account" name="account"
                            placeholder="{{ '用户名'|translate }}" autocomplete="username"
                            required autofocus>
-                    <span class="icon is-small is-left">
-                        <svg class="icon-svg" aria-hidden="true"><use href="#i-user"></use></svg>
-                    </span>
                 </div>
             </div>
 
             <div class="field">
                 <label class="field-label" for="password">{{ "密码"|translate }}</label>
-                <div class="control has-icons-left password-wrap">
+                <div class="input-wrap password-wrap">
+                    <span class="input-icon">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-lock"></use></svg>
+                    </span>
                     <input class="input" type="password" id="password" name="password"
                            placeholder="{{ '密码'|translate }}" autocomplete="current-password"
                            required>
-                    <span class="icon is-small is-left">
-                        <svg class="icon-svg" aria-hidden="true"><use href="#i-lock"></use></svg>
-                    </span>
                     <button type="button" class="password-toggle" data-password-toggle="password"
                             aria-label="显示密码" aria-pressed="false">
                         <svg class="icon-svg" aria-hidden="true"><use href="#i-eye"></use></svg>
@@ -105,7 +62,7 @@
                 </div>
             </div>
 
-            <div class="field" style="margin-top: 1.4rem;">
+            <div class="field" style="margin-top: 20px;">
                 <button type="submit" class="button is-primary" id="login-submit">
                     {{ "登录"|translate }}
                 </button>
@@ -120,7 +77,7 @@
         <div class="auth-foot">
             {% trans "没有账号？联系管理员开通，或直接注册。" %}
         </div>
-    </section>
+    </div>
 </div>
 
 <script src="{% static 'frontend/js/app.js' %}"></script>
