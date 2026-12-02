@@ -21,8 +21,8 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="{% static 'vendor/bulma/bulma.min.css' %}">
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'frontend/vendor/bulma/bulma.min.css' %}">
+    <link rel="stylesheet" href="{% static 'frontend/css/app.css' %}">
     {% block link %}{% endblock %}
 </head>
 <body data-msg-copied="{% trans '已复制到剪贴板' %}"
@@ -125,7 +125,7 @@
 
 <div id="toast-container" aria-live="polite"></div>
 
-<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'frontend/js/app.js' %}"></script>
 {% block script %}{% endblock %}
 </body>
 </html>
