@@ -16,6 +16,7 @@ RUN apk add --no-cache \
 RUN set -ex \
     && pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
     && rm -rf /var/cache/apk/* \
+    && mkdir -p ./db \
     && cp -r ./db ./db_bak
 
 ENV HOST="0.0.0.0"
