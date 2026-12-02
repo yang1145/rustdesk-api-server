@@ -81,6 +81,26 @@
                 <p class="help is-danger" id="repwd-help" hidden></p>
             </div>
 
+            <div class="field">
+                <label class="field-label" for="captcha">{{ "验证码"|translate }}</label>
+                <div class="captcha-row">
+                    <div class="input-wrap">
+                        <span class="input-icon">
+                            <svg class="icon-svg" aria-hidden="true"><use href="#i-shield"></use></svg>
+                        </span>
+                        <input class="input" type="text" id="captcha" name="captcha"
+                               placeholder="{{ '请输入验证码'|translate }}" maxlength="4"
+                               autocomplete="off" required>
+                    </div>
+                    <button type="button" class="captcha-image" data-captcha-refresh
+                            title="{{ '点击刷新验证码'|translate }}"
+                            aria-label="{{ '刷新验证码'|translate }}">
+                        <img id="captcha-img" src="/api/captcha" alt="{{ '验证码'|translate }}">
+                    </button>
+                </div>
+                <p class="captcha-hint">{{ "点击图片刷新验证码"|translate }}</p>
+            </div>
+
             <div class="field" style="margin-top: 20px;">
                 <button type="submit" class="button is-primary" id="reg-submit">
                     {{ "注册"|translate }}
@@ -105,6 +125,24 @@
         var alertBox = document.getElementById('reg-alert');
         var submitBtn = document.getElementById('reg-submit');
         var defaultLabel = submitBtn.textContent.trim();
+        var captchaInput = document.getElementById('captcha');
+        var captchaImg = document.getElementById('captcha-img');
+
+        function refreshCaptcha() {
+            if (captchaImg) {
+                captchaImg.src = '/api/captcha?t=' + Date.now();
+            }
+            if (captchaInput) {
+                captchaInput.value = '';
+            }
+        }
+
+        Array.prototype.forEach.call(
+            document.querySelectorAll('[data-captcha-refresh]'),
+            function (button) {
+                button.addEventListener('click', refreshCaptcha);
+            }
+        );
 
         var fields = {
             user: document.getElementById('user'),
@@ -176,6 +214,12 @@
                 return;
             }
 
+            var captcha = captchaInput ? captchaInput.value.trim() : '';
+            if (!captcha) {
+                showTopError('{{ "请输入验证码。"|translate|escapejs }}');
+                return;
+            }
+
             submitBtn.disabled = true;
             submitBtn.classList.add('is-loading');
             submitBtn.textContent = '';
@@ -183,6 +227,7 @@
             var body = new URLSearchParams();
             body.append('user', fields.user.value.trim());
             body.append('pwd', fields.pwd.value);
+            body.append('captcha', captcha);
 
             fetch('/api/user_action?action=register', {
                 method: 'POST',
@@ -210,12 +255,14 @@
                         return;
                     }
                     showTopError(data.msg || '{{ "注册失败，请重试。"|translate|escapejs }}');
+                    refreshCaptcha();
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('is-loading');
                     submitBtn.textContent = defaultLabel;
                 })
                 .catch(function () {
                     showTopError('{{ "网络异常，请稍后重试。"|translate|escapejs }}');
+                    refreshCaptcha();
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('is-loading');
                     submitBtn.textContent = defaultLabel;

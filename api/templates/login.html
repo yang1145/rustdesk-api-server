@@ -62,6 +62,26 @@
                 </div>
             </div>
 
+            <div class="field">
+                <label class="field-label" for="captcha">{{ "验证码"|translate }}</label>
+                <div class="captcha-row">
+                    <div class="input-wrap">
+                        <span class="input-icon">
+                            <svg class="icon-svg" aria-hidden="true"><use href="#i-shield"></use></svg>
+                        </span>
+                        <input class="input" type="text" id="captcha" name="captcha"
+                               placeholder="{{ '请输入验证码'|translate }}" maxlength="4"
+                               autocomplete="off" required>
+                    </div>
+                    <button type="button" class="captcha-image" data-captcha-refresh
+                            title="{{ '点击刷新验证码'|translate }}"
+                            aria-label="{{ '刷新验证码'|translate }}">
+                        <img id="captcha-img" src="/api/captcha" alt="{{ '验证码'|translate }}">
+                    </button>
+                </div>
+                <p class="captcha-hint">{{ "点击图片刷新验证码"|translate }}</p>
+            </div>
+
             <div class="field" style="margin-top: 20px;">
                 <button type="submit" class="button is-primary" id="login-submit">
                     {{ "登录"|translate }}
@@ -87,6 +107,24 @@
         var alertBox = document.getElementById('login-alert');
         var submitBtn = document.getElementById('login-submit');
         var defaultLabel = submitBtn.textContent.trim();
+        var captchaInput = document.getElementById('captcha');
+        var captchaImg = document.getElementById('captcha-img');
+
+        function refreshCaptcha() {
+            if (captchaImg) {
+                captchaImg.src = '/api/captcha?t=' + Date.now();
+            }
+            if (captchaInput) {
+                captchaInput.value = '';
+            }
+        }
+
+        Array.prototype.forEach.call(
+            document.querySelectorAll('[data-captcha-refresh]'),
+            function (button) {
+                button.addEventListener('click', refreshCaptcha);
+            }
+        );
 
         function showError(message) {
             alertBox.textContent = message;
@@ -100,9 +138,15 @@
 
             var account = document.getElementById('account').value.trim();
             var password = document.getElementById('password').value;
+            var captcha = captchaInput ? captchaInput.value.trim() : '';
 
             if (!account || !password) {
                 showError('{{ "请输入用户名和密码。"|translate|escapejs }}');
+                return;
+            }
+
+            if (!captcha) {
+                showError('{{ "请输入验证码。"|translate|escapejs }}');
                 return;
             }
 
@@ -113,6 +157,7 @@
             var body = new URLSearchParams();
             body.append('account', account);
             body.append('password', password);
+            body.append('captcha', captcha);
 
             fetch('/api/user_action?action=login', {
                 method: 'POST',
@@ -132,9 +177,11 @@
                         return;
                     }
                     showError(data.msg || '{{ "登录失败，请重试。"|translate|escapejs }}');
+                    refreshCaptcha();
                 })
                 .catch(function () {
                     showError('{{ "网络异常，请稍后重试。"|translate|escapejs }}');
+                    refreshCaptcha();
                 })
                 .then(function () {
                     submitBtn.disabled = false;

@@ -25,6 +25,15 @@ from io import BytesIO
 import xlwt
 from django.utils.translation import gettext as _
 
+from .security import (
+    build_captcha_png,
+    clear_login_failures,
+    generate_captcha_code,
+    login_block_seconds,
+    record_login_failure,
+    validate_captcha,
+)
+
 salt = 'xiaomo'
 EFFECTIVE_SECONDS = 7200
 
@@ -115,6 +124,17 @@ def index(request):
     return HttpResponseRedirect('/api/user_action?action=login')
 
 
+def captcha(request):
+    code = generate_captcha_code()
+    request.session['rd_captcha_code'] = code
+    request.session['rd_captcha_ts'] = time.time()
+    response = HttpResponse(build_captcha_png(code), content_type='image/png')
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response['Pragma'] = 'no-cache'
+    response['Expires'] = '0'
+    return response
+
+
 def user_action(request):
     action = request.GET.get('action', '')
     if action == 'login':
@@ -133,14 +153,29 @@ def user_login(request):
 
     username = request.POST.get('account', '')
     password = request.POST.get('password', '')
+
+    wait = login_block_seconds(request, username)
+    if wait:
+        minutes = max(1, int((wait + 59) // 60))
+        return JsonResponse({
+            'code': 0,
+            'msg': _('尝试过于频繁，请 %(minutes)d 分钟后再试。') % {'minutes': minutes},
+            'retry_after': wait,
+        })
+
+    if not validate_captcha(request, request.POST.get('captcha', '')):
+        return JsonResponse({'code': 0, 'msg': _('验证码错误，请重试。')})
+
     if not username or not password:
         return JsonResponse({'code': 0, 'msg': _('出了点问题，未获取用户名或密码。')})
 
     user = auth.authenticate(username=username, password=password)
     if user:
+        clear_login_failures(request, username)
         auth.login(request, user)
         return JsonResponse({'code': 1, 'url': '/api/work'})
     else:
+        record_login_failure(request, username)
         return JsonResponse({'code': 0, 'msg': _('帐号或密码错误！')})
 
 
@@ -155,6 +190,10 @@ def user_register(request):
     }
     if not ALLOW_REGISTRATION:
         result['msg'] = _('当前未开放注册，请联系管理员！')
+        return JsonResponse(result)
+
+    if not validate_captcha(request, request.POST.get('captcha', '')):
+        result['msg'] = _('验证码错误，请重试。')
         return JsonResponse(result)
 
     username = request.POST.get('user', '')

@@ -8,7 +8,10 @@ RUN apk add --no-cache \
     gcc \
     musl-dev \
     mariadb-connector-c-dev \
-    pkgconfig
+    pkgconfig \
+    zlib-dev \
+    jpeg-dev \
+    freetype-dev
 
 RUN set -ex \
     && pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
