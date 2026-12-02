@@ -1,11 +1,11 @@
 import hmac
 import random
+import struct
 import time
-from io import BytesIO
+import zlib
 from math import ceil
 
 from django.core.cache import cache
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 CAPTCHA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CAPTCHA_LENGTH = 4
@@ -19,13 +19,6 @@ IP_MAX_FAILURES = 20
 IP_WINDOW = 600
 IP_BLOCK = 600
 
-FONT_CANDIDATES = (
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-    "C:/Windows/Fonts/arial.ttf",
-)
-
 CAPTCHA_COLORS = (
     (0, 91, 214),
     (0, 113, 255),
@@ -33,18 +26,116 @@ CAPTCHA_COLORS = (
     (10, 126, 164),
 )
 
+CAPTCHA_BACKGROUND = (244, 248, 255)
+CAPTCHA_LINE_COLOR = (178, 204, 240)
+CAPTCHA_NOISE_COLOR = (142, 181, 229)
 
-def _load_font(size):
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        pass
-    for path in FONT_CANDIDATES:
-        try:
-            return ImageFont.truetype(path, size)
-        except (OSError, IOError):
-            continue
-    return ImageFont.load_default()
+# 5x7 点阵字形，避免依赖 Pillow 等第三方图像库
+CAPTCHA_GLYPHS = {
+    "A": (".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),
+    "B": ("####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."),
+    "C": (".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."),
+    "D": ("####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."),
+    "E": ("#####", "#....", "#....", "####.", "#....", "#....", "#####"),
+    "F": ("#####", "#....", "#....", "####.", "#....", "#....", "#...."),
+    "G": (".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."),
+    "H": ("#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),
+    "J": ("..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."),
+    "K": ("#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"),
+    "L": ("#....", "#....", "#....", "#....", "#....", "#....", "#####"),
+    "M": ("#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"),
+    "N": ("#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"),
+    "P": ("####.", "#...#", "#...#", "####.", "#....", "#....", "#...."),
+    "Q": (".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"),
+    "R": ("####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"),
+    "S": (".####", "#....", "#....", ".###.", "....#", "....#", "####."),
+    "T": ("#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."),
+    "U": ("#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
+    "V": ("#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."),
+    "W": ("#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"),
+    "X": ("#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"),
+    "Y": ("#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."),
+    "Z": ("#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"),
+    "2": (".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"),
+    "3": (".###.", "#...#", "....#", "..##.", "....#", "#...#", ".###."),
+    "4": ("...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."),
+    "5": ("#####", "#....", "####.", "....#", "....#", "#...#", ".###."),
+    "6": ("..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."),
+    "7": ("#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."),
+    "8": (".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."),
+    "9": (".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."),
+}
+
+
+class _Canvas:
+    """极简 RGB 画布，只实现验证码需要的绘制操作。"""
+
+    def __init__(self, width, height, background):
+        self.width = width
+        self.height = height
+        self.pixels = bytearray(background * (width * height))
+
+    def set(self, x, y, color):
+        if 0 <= x < self.width and 0 <= y < self.height:
+            offset = (y * self.width + x) * 3
+            self.pixels[offset:offset + 3] = bytes(color)
+
+    def rect(self, x, y, width, height, color):
+        for dy in range(height):
+            for dx in range(width):
+                self.set(x + dx, y + dy, color)
+
+    def line(self, x0, y0, x1, y1, color):
+        dx = abs(x1 - x0)
+        dy = -abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx + dy
+        while True:
+            self.set(x0, y0, color)
+            if x0 == x1 and y0 == y1:
+                break
+            err2 = 2 * err
+            if err2 >= dy:
+                err += dy
+                x0 += sx
+            if err2 <= dx:
+                err += dx
+                y0 += sy
+
+
+def _png_bytes(canvas):
+    """把画布编码成 PNG，纯标准库实现。"""
+
+    def chunk(tag, data):
+        return (
+            struct.pack(">I", len(data))
+            + tag
+            + data
+            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    stride = canvas.width * 3
+    raw = bytearray()
+    for y in range(canvas.height):
+        raw.append(0)
+        raw.extend(canvas.pixels[y * stride:(y + 1) * stride])
+    header = struct.pack(">IIBBBBB", canvas.width, canvas.height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _draw_glyph(canvas, glyph, x, y, scale, color, rng):
+    slope = rng.uniform(-0.6, 0.6)
+    for row, line in enumerate(glyph):
+        shift = int(row * slope)
+        for col, cell in enumerate(line):
+            if cell == "#":
+                canvas.rect(x + col * scale + shift, y + row * scale, scale, scale, color)
 
 
 def generate_captcha_code(length=CAPTCHA_LENGTH):
@@ -53,55 +144,40 @@ def generate_captcha_code(length=CAPTCHA_LENGTH):
 
 
 def build_captcha_png(code):
-    """Render a small PNG captcha. The answer never appears as plain text."""
+    """Render a small PNG captcha with the standard library only."""
     width, height = 132, 42
     rng = random.SystemRandom()
-    image = Image.new("RGB", (width, height), (244, 248, 255))
-    draw = ImageDraw.Draw(image)
+    canvas = _Canvas(width, height, CAPTCHA_BACKGROUND)
 
     for _ in range(3):
-        draw.line(
-            (
-                (rng.randint(0, width), rng.randint(0, height)),
-                (rng.randint(0, width), rng.randint(0, height)),
-            ),
-            fill=(178, 204, 240),
-            width=1,
+        canvas.line(
+            rng.randint(0, width),
+            rng.randint(0, height),
+            rng.randint(0, width),
+            rng.randint(0, height),
+            CAPTCHA_LINE_COLOR,
         )
 
     for _ in range(28):
-        draw.point(
-            (rng.randint(0, width - 1), rng.randint(0, height - 1)),
-            fill=(142, 181, 229),
+        canvas.set(
+            rng.randint(0, width - 1),
+            rng.randint(0, height - 1),
+            CAPTCHA_NOISE_COLOR,
         )
 
-    step = width / (len(code) + 1)
+    scale = 4
+    glyph_width = 5 * scale
+    glyph_height = 7 * scale
+    step = width // (len(code) + 1)
     for index, char in enumerate(code):
-        char_font = _load_font(rng.randint(23, 27))
-        char_image = Image.new("RGBA", (44, 44), (0, 0, 0, 0))
-        char_draw = ImageDraw.Draw(char_image)
-        bbox = char_draw.textbbox((0, 0), char, font=char_font)
-        text_w = bbox[2] - bbox[0]
-        text_h = bbox[3] - bbox[1]
-        char_draw.text(
-            ((44 - text_w) / 2 - bbox[0], (44 - text_h) / 2 - bbox[1]),
-            char,
-            font=char_font,
-            fill=rng.choice(CAPTCHA_COLORS),
-        )
-        char_image = char_image.rotate(
-            rng.randint(-16, 16),
-            resample=Image.Resampling.BICUBIC,
-            expand=False,
-        )
-        x = int(step * (index + 1) - 22 + rng.randint(-2, 2))
-        y = int(height / 2 - 22 + rng.randint(-3, 3))
-        image.paste(char_image, (x, y), char_image)
+        glyph = CAPTCHA_GLYPHS.get(char)
+        if glyph is None:
+            continue
+        x = step * (index + 1) - glyph_width // 2 + rng.randint(-2, 2)
+        y = (height - glyph_height) // 2 + rng.randint(-3, 3)
+        _draw_glyph(canvas, glyph, x, y, scale, rng.choice(CAPTCHA_COLORS), rng)
 
-    image = image.filter(ImageFilter.SMOOTH)
-    buffer = BytesIO()
-    image.save(buffer, format="PNG", optimize=True)
-    return buffer.getvalue()
+    return _png_bytes(canvas)
 
 
 def validate_captcha(request, submitted):
