@@ -11,7 +11,18 @@ RUN apk add --no-cache \
     pkgconfig \
     zlib-dev \
     jpeg-dev \
-    freetype-dev
+    freetype-dev \
+    lcms2-dev \
+    openjpeg-dev \
+    tiff-dev \
+    libwebp-dev \
+    tcl-dev \
+    tk-dev \
+    harfbuzz-dev \
+    fribidi-dev \
+    libimagequant-dev \
+    libxcb-dev \
+    libpng-dev
 
 RUN set -ex \
     && pip install --no-cache-dir --disable-pip-version-check -r requirements.txt \
