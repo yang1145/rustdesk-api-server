@@ -1,106 +1,364 @@
-
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
 {% load my_filters %}
-{% block title %}{{ "分享机器" | translate }}{% endblock %}
-{% block link %}<link rel="stylesheet" href="{% static 'layui/css/style.css' %}">{% endblock %}
-{% block legend_name %}{{ "分享机器给其他用户" | translate }}{% endblock %}
+{% block title %}{% trans "分享机器" %} · RustDesk API Server{% endblock %}
+
 {% block content %}
- 
- 
-<div class="layui-container">
-    <div class="layui-card layui-col-md3-offset2">
-        <div class="layui-card-header">{{ "请将要分享的机器调整到右侧" | translate }}</div>
-        <div id="showdevice"></div>
-        <button id="create" type="button" class="layui-btn padding-5" lay-on="getData">{{ "生成分享链接" | translate }}</button>
-    </div> 
-    <div class="layui-card">{{ "1、链接有效期为15分钟，切勿随意分享给他人。" | translate }}</div>
-    <div class="layui-card">{{ "2、所分享的机器，被分享人享有相同的权限，如果机器设置了保存密码，被分享人也可以直接连接。" | translate }}</div>
-    <div class="layui-card">{{ "3、为保障安全，链接有效期为15分钟、链接仅有效1次。链接一旦被（非分享人的登录用户）访问，分享生效，后续访问链接失效。" | translate }}</div>
-    
-    <div class="layui-card layui-col-md6-offset1">
-          <table class="layui-table">
-            <colgroup>
-              <col width="30">
-              <col width="150">
-              <col width="200">
-              <col>
-            </colgroup>
-            <thead>
-              <tr>
-                <th>{{ "链接地址" | translate }}</th>
-                <th>{{ "创建时间" | translate }}</th>
-                <th>{{ "ID列表" | translate }}</th>
-              </tr> 
-            </thead>
-            <tbody>
-            
-            {% for one in sharelinks %}
-              <tr>
-                <td><script> document.write(window.location);</script>/{{one.shash}} </td>
-                <td>{{one.create_time}}		</td>
-                <td>{{one.peers}}		</td>
-
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-    </div> 
-    
-
+<div class="page-head">
+    <div>
+        <h1><span class="accent">{% trans "分享机器" %}</span></h1>
+        <p class="subtitle">{% trans "选择设备生成限时分享链接，让其他用户快速接入。" %}</p>
+    </div>
+    <div class="page-actions">
+        <a class="button is-ghost is-small" href="">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-activity"></use></svg>
+            {% trans "刷新" %}
+        </a>
+    </div>
 </div>
 
- <script>
-  layui.use(['transfer', 'jquery', 'layer'], function(){
-    var transfer = layui.transfer;
-    var $      = layui.jquery;
-    var layer  = layui.layer;
+<div class="app-card">
+    <div class="app-card-head">
+        <div class="app-card-title">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-share"></use></svg>
+            {% trans "选择要分享的机器" %}
+        </div>
+        <span class="muted" style="font-size:.8rem;">{% trans "左侧勾选后，在右侧确认并生成链接" %}</span>
+    </div>
+    <div class="app-card-body">
+        <div class="picker">
+            <div class="picker-panel">
+                <div class="picker-head">
+                    <span>{% trans "我的机器" %}</span>
+                    <span class="badge" id="avail-count">0</span>
+                </div>
+                <div class="picker-search">
+                    <input class="input" type="search" id="peer-search"
+                           placeholder="{% trans '搜索设备 ID 或别名' %}"
+                           aria-label="{% trans '搜索设备' %}">
+                </div>
+                <div class="picker-list" id="peer-list"></div>
+            </div>
 
-    //渲染
-    transfer.render({
-      elem: '#showdevice'  //绑定元素
-      ,title: ['{{ "我的机器" | translate }}', '{{ "分享机器" | translate }}']  //自定义标题
-      //,width: 500 //定义宽度
-      //,height: 300 //定义高度
-      ,data: [//定义数据源
-      {%for peer in peers %}
-      {"value": "{{peer.id}}", "title": "{{peer.name}}"},
-      {%endfor%}
+            <div class="picker-panel">
+                <div class="picker-head">
+                    <span>{% trans "已选择" %}</span>
+                    <span class="badge" id="picked-count">0</span>
+                </div>
+                <div class="picker-list" id="picked-list"></div>
+                <div class="picker-foot">
+                    <button type="button" class="button is-ghost is-small" id="clear-picked">
+                        {% trans "清空" %}
+                    </button>
+                    <button type="button" class="button is-primary is-small" id="create-share">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-link"></use></svg>
+                        {% trans "生成分享链接" %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-      ]  //disabled 是否禁用  checked 是否选中
-      ,id: 'device' //定义索引 重新加载reload或者获取右侧数据时可以用到
-    });
-    $("#create_bak").click(function(){
-        
-        var getData = transfer.getData('device');
-        alert(JSON.stringify(getData));
+<div class="share-bottom">
+    <div class="app-card">
+        <div class="app-card-head">
+            <div class="app-card-title">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-info"></use></svg>
+                {% trans "使用说明" %}
+            </div>
+        </div>
+        <div class="app-card-body">
+            <div class="help-list">
+                <div class="help-item">
+                    <span class="help-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+                    <span>{{ "1、链接有效期为15分钟，切勿随意分享给他人。"|translate }}</span>
+                </div>
+                <div class="help-item">
+                    <span class="help-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-key"></use></svg></span>
+                    <span>{{ "2、所分享的机器，被分享人享有相同的权限，如果机器设置了保存密码，被分享人也可以直接连接。"|translate }}</span>
+                </div>
+                <div class="help-item">
+                    <span class="help-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+                    <span>{{ "3、为保障安全，链接有效期为15分钟、链接仅有效1次。链接一旦被（非分享人的登录用户）访问，分享生效，后续访问链接失效。"|translate }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    });
-    $("#create").click(function(){
-        var getData = transfer.getData('device');
-        $.ajax({
-            url:'/api/share',
-            type:'post',
-            dataType:'json',
-            data:{
-                data:JSON.stringify(getData),
-            },
-            success:function(data){
-                if (data.code == 1) {
-                   // var myMsg = layer.msg('处理中', {
-                    //      shade: 0.4,
-                     //     time:false //取消自动关闭
-                    // });  
-                    //layer.msg('注册成功，请前往登录页登录。');
-                    layer.alert('{{ "成功！如需分享，请复制以下链接给其他人：<br>" | translate }}'+ window.location + '/' +data.shash, function (index) {
-                        location.reload();});                    
-                }else {
-                    layer.msg(data.msg);
-                }
+    <div class="app-card">
+        <div class="app-card-head">
+            <div class="app-card-title">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-link"></use></svg>
+                {% trans "有效分享链接" %}
+                <span class="count">{{ sharelinks|length }}</span>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="rd-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "链接地址" %}</th>
+                        <th>{% trans "创建时间" %}</th>
+                        <th>{% trans "ID列表" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for one in sharelinks %}
+                    <tr>
+                        <td>
+                            <div class="share-link-box">
+                                <code class="mono" data-share-link="{{ one.shash }}">{{ one.shash }}</code>
+                                <button type="button" class="button is-ghost is-small"
+                                        data-copy-from="#share-input-{{ forloop.counter }}">
+                                    <svg class="icon-svg" aria-hidden="true"><use href="#i-copy"></use></svg>
+                                    {% trans "复制" %}
+                                </button>
+                                <input type="hidden" id="share-input-{{ forloop.counter }}" value="">
+                            </div>
+                        </td>
+                        <td class="muted">{{ one.create_time }}</td>
+                        <td class="mono">{{ one.peers }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3"><div class="empty-state">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                        <p>{% trans "还没有有效的分享链接" %}</p>
+                    </div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{{ peers|json_script:"share-peers" }}
+
+<div class="rd-modal" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="rd-modal-card">
+        <div class="rd-modal-head">
+            <h3 id="share-modal-title">{% trans "分享链接已生成" %}</h3>
+            <button type="button" class="rd-modal-close" data-close-modal aria-label="{% trans '关闭' %}">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+        </div>
+        <div class="rd-modal-body">
+            <p>{% trans "链接 15 分钟内有效，且只能被使用一次，请复制后尽快发送给对方。" %}</p>
+            <div class="share-link-box" style="margin-top: .9rem;">
+                <code class="mono" id="share-result-link"></code>
+                <input type="hidden" id="share-result-input" value="">
+                <button type="button" class="button is-soft is-small" data-copy-from="#share-result-input">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-copy"></use></svg>
+                    {% trans "复制" %}
+                </button>
+            </div>
+        </div>
+        <div class="rd-modal-foot">
+            <button type="button" class="button is-ghost is-small" data-close-modal>{% trans "关闭" %}</button>
+            <button type="button" class="button is-primary is-small" id="share-refresh">{% trans "刷新列表" %}</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    (function () {
+        var peersEl = document.getElementById('share-peers');
+        var peers = [];
+        try {
+            peers = JSON.parse(peersEl.textContent || '[]');
+        } catch (e) {
+            peers = [];
+        }
+
+        var picked = [];
+        var peerList = document.getElementById('peer-list');
+        var pickedList = document.getElementById('picked-list');
+        var searchInput = document.getElementById('peer-search');
+        var availCount = document.getElementById('avail-count');
+        var pickedCount = document.getElementById('picked-count');
+
+        var i18n = {
+            emptyPeers: '{{ "暂无设备可以分享"|translate|escapejs }}',
+            emptyPicked: '{{ "从左侧勾选要分享的机器"|translate|escapejs }}',
+            noMatch: '{{ "没有匹配的设备"|translate|escapejs }}',
+            pickFirst: '{{ "请先选择要分享的机器"|translate|escapejs }}',
+            failed: '{{ "生成失败，请重试"|translate|escapejs }}'
+        };
+
+        function findPeer(id) {
+            for (var i = 0; i < peers.length; i += 1) {
+                if (String(peers[i].id) === String(id)) return peers[i];
             }
+            return null;
+        }
+
+        function splitName(peer) {
+            var raw = peer.name || '';
+            var index = raw.indexOf('|');
+            if (index === -1) return { rid: raw, alias: raw };
+            return { rid: raw.slice(0, index), alias: raw.slice(index + 1) || raw.slice(0, index) };
+        }
+
+        function buildCheckIcon() {
+            return '<span class="pick-check"><svg class="icon-svg" aria-hidden="true"><use href="#i-check"></use></svg></span>';
+        }
+
+        function renderPeers() {
+            var query = (searchInput.value || '').toLowerCase().trim();
+            peerList.innerHTML = '';
+            var shown = 0;
+
+            peers.forEach(function (peer) {
+                var info = splitName(peer);
+                var haystack = (peer.name + ' ' + peer.id).toLowerCase();
+                if (query && haystack.indexOf(query) === -1) return;
+                shown += 1;
+
+                var item = document.createElement('div');
+                item.className = 'picker-item' + (picked.indexOf(peer.id) !== -1 ? ' is-picked' : '');
+                item.setAttribute('role', 'button');
+                item.setAttribute('tabindex', '0');
+                item.innerHTML = buildCheckIcon() +
+                    '<span class="pick-label"><span class="pick-alias"></span> <span class="pick-rid"></span></span>';
+                item.querySelector('.pick-alias').textContent = info.alias;
+                item.querySelector('.pick-rid').textContent = info.rid;
+
+                function toggleItem() {
+                    togglePeer(peer.id);
+                }
+                item.addEventListener('click', toggleItem);
+                item.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggleItem();
+                    }
+                });
+
+                peerList.appendChild(item);
+            });
+
+            if (!peers.length) {
+                peerList.innerHTML = '<div class="picker-empty">' + i18n.emptyPeers + '</div>';
+            } else if (!shown) {
+                peerList.innerHTML = '<div class="picker-empty">' + i18n.noMatch + '</div>';
+            }
+
+            availCount.textContent = shown;
+        }
+
+        function renderPicked() {
+            pickedList.innerHTML = '';
+
+            picked.forEach(function (id) {
+                var peer = findPeer(id);
+                if (!peer) return;
+                var info = splitName(peer);
+
+                var item = document.createElement('div');
+                item.className = 'picker-item is-picked';
+                item.innerHTML = buildCheckIcon() +
+                    '<span class="pick-label"><span class="pick-alias"></span> <span class="pick-rid"></span></span>' +
+                    '<button type="button" class="remove-pick" aria-label="remove">' +
+                    '<svg class="icon-svg" aria-hidden="true"><use href="#i-x"></use></svg></button>';
+                item.querySelector('.pick-alias').textContent = info.alias;
+                item.querySelector('.pick-rid').textContent = info.rid;
+
+                item.querySelector('.remove-pick').addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    togglePeer(id);
+                });
+
+                pickedList.appendChild(item);
+            });
+
+            if (!picked.length) {
+                pickedList.innerHTML = '<div class="picker-empty">' + i18n.emptyPicked + '</div>';
+            }
+            pickedCount.textContent = picked.length;
+        }
+
+        function togglePeer(id) {
+            var index = picked.indexOf(id);
+            if (index === -1) {
+                picked.push(id);
+            } else {
+                picked.splice(index, 1);
+            }
+            renderPeers();
+            renderPicked();
+        }
+
+        searchInput.addEventListener('input', renderPeers);
+
+        document.getElementById('clear-picked').addEventListener('click', function () {
+            picked = [];
+            renderPeers();
+            renderPicked();
         });
 
-    });
+        document.getElementById('create-share').addEventListener('click', function () {
+            if (!picked.length) {
+                if (window.rdToast) window.rdToast(i18n.pickFirst, 'danger');
+                return;
+            }
 
-  });
-  </script>
+            var payload = picked.map(function (id) {
+                var peer = findPeer(id);
+                return { value: String(peer.id), title: peer.name };
+            });
+
+            var button = this;
+            button.classList.add('is-loading');
+
+            fetch('/api/share', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({ data: JSON.stringify(payload) }).toString()
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (result) {
+                    if (result.code === 1) {
+                        var base = window.location.href.split('?')[0].replace(/\/+$/, '');
+                        var link = base + '/' + result.shash;
+                        document.getElementById('share-result-link').textContent = link;
+                        document.getElementById('share-result-input').value = link;
+                        if (window.rdOpenModal) window.rdOpenModal('share-modal');
+                    } else if (window.rdToast) {
+                        window.rdToast(result.msg || i18n.failed, 'danger');
+                    }
+                })
+                .catch(function () {
+                    if (window.rdToast) window.rdToast(i18n.failed, 'danger');
+                })
+                .then(function () {
+                    button.classList.remove('is-loading');
+                });
+        });
+
+        document.getElementById('share-refresh').addEventListener('click', function () {
+            window.location.reload();
+        });
+
+        // Fill absolute URLs for existing share links
+        var baseUrl = window.location.href.split('?')[0].replace(/\/+$/, '');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-share-link]'), function (code) {
+            var url = baseUrl + '/' + code.getAttribute('data-share-link');
+            code.textContent = url;
+            var input = code.parentNode.querySelector('input[type="hidden"]');
+            if (input) input.value = url;
+        });
+
+        renderPeers();
+        renderPicked();
+    })();
+</script>
 {% endblock %}

@@ -244,10 +244,13 @@ def work(request):
 
     show_type = request.GET.get('show_type', '')
     show_all = True if show_type == 'admin' and u.is_admin else False
-    paginator = Paginator(get_all_info(), 15) if show_type == 'admin' and u.is_admin else Paginator(get_single_info(u.id), 15)
+    devices = get_all_info() if show_all else get_single_info(u.id)
+    online = len([x for x in devices if x.get('status') == _('在线')])
+    stats = {'total': len(devices), 'online': online, 'offline': len(devices) - online}
+    paginator = Paginator(devices, 15)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    return render(request, 'show_work.html', {'u': u, 'show_all': show_all, 'page_obj': page_obj})
+    return render(request, 'show_work.html', {'u': u, 'show_all': show_all, 'page_obj': page_obj, 'stats': stats})
 
 
 @login_required(login_url='/api/user_action?action=login')
@@ -354,7 +357,7 @@ def share(request):
 
             title = _(title)
             msg = _(msg)
-            return render(request, 'msg.html', {'title': msg, 'msg': msg})
+            return render(request, 'msg.html', {'title': title, 'msg': msg})
     else:
         data = request.POST.get('data', '[]')
 

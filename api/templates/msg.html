@@ -1,13 +1,26 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load my_filters %}
-{% block title %}{{title}}{% endblock %}
-{% block legend_name %}{{ "信息" | translate }}{% endblock %}
-{% block content %} 
-<div style="padding: 20px; background-color: #F2F2F2;">
-  <div class="layui-row layui-col-space15">
-{% autoescape off %}
-    {{msg}}
- {% endautoescape %}
-</div></div>
+{% block title %}{{ title }} · RustDesk API Server{% endblock %}
 
+{% block content %}
+<div class="msg-wrap">
+    <div class="msg-card">
+        <div class="msg-icon">
+            {% if title == '错误'|translate %}
+            <svg class="icon-svg" aria-hidden="true" style="color: var(--rd-danger);"><use href="#i-alert"></use></svg>
+            {% else %}
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+            {% endif %}
+        </div>
+        <h2>{% if title == '错误'|translate %}{% trans "操作未完成" %}{% else %}{% trans "操作成功" %}{% endif %}</h2>
+        <div class="msg-body">
+            {% autoescape off %}{{ msg }}{% endautoescape %}
+        </div>
+        <a class="button is-primary" href="/api/work">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-server"></use></svg>
+            {% trans "返回设备列表" %}
+        </a>
+    </div>
+</div>
 {% endblock %}

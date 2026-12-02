@@ -1,62 +1,108 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load my_filters %}
-{% block title %}RustDesk WebUI{% endblock %}
+{% block title %}{% trans "连接日志" %} · RustDesk API Server{% endblock %}
+
 {% block content %}
-<div style="padding: 20px; background-color: #F2F2F2;">
-  <div class="layui-row layui-col-space15">
-    <div class="layui-col-md15">
-      <div class="layui-card">
-        <div class="layui-card-header">{{ "连接日志" | translate }}:【{{u.username}}】</div>
-        <div class="layui-card-body">
-          <table class="layui-table">
-            <thead>
-              <tr>
-                <th>{{ "用户IP" | translate }}</th>
-                <th>{{ "用户ID" | translate }}</th>
-                <th>{{ "用户别名" | translate }}</th>
-                <th>{{ "远程ID" | translate }}</th>
-                <th>{{ "远程别名" | translate }}</th>
-                <th>{{ "连接开始时间" | translate }}</th>
-                <th>{{ "连接结束时间" | translate }}</th>
-                <th>{{ "时长"  | translate }}(HH:MM:SS)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for one in page_obj %}
-              <tr>
-                <td>{{one.from_ip}} </td>
-                <td>{{one.from_id}}</td>
-                <td>{{one.from_alias}}</td>
-                <td>{{one.rid}}</td>  
-                <td>{{one.alias}}</td> 
-                <td>{{one.conn_start}}</td>
-                <td>{{one.conn_end}}</td>
-                <td>{{one.duration}}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+<div class="page-head">
+    <div>
+        <h1><span class="accent">{% trans "连接日志" %}</span></h1>
+        <p class="subtitle">{{ "用户名"|translate }}：<strong>{{ u.username }}</strong> &middot; {% trans "记录每一次远程连接的起止时间" %}</p>
     </div>
-    <div class="layui-col-md4 layui-col-md-offset4">
-      <span class="step-links">
-          {% if page_obj.has_previous %}
-              <button class="layui-btn" ><a href="?page=1">&laquo; {{ "First" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.previous_page_number }}">{{ "Previous" | translate }}</a></button>
-          {% endif %}
-          {% if page_obj.paginator.num_pages > 1 %}
-          <span class="current">
-              {{ "页码 #" | translate }} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-          </span>
-          {% endif %}
-          {% if page_obj.has_next %}
-              <button class="layui-btn" > <a href="?page={{ page_obj.next_page_number }}">{{ "Next" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.paginator.num_pages }}">{{ "Last" | translate }} &raquo;</a></button>
-          {% endif %}
-      </span>
-  </div>  
-  </div>
+    <div class="page-actions">
+        <a class="button is-ghost is-small" href="">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-activity"></use></svg>
+            {% trans "刷新" %}
+        </a>
+    </div>
 </div>
 
+<div class="app-card" data-table-card>
+    <div class="table-toolbar">
+        <div class="toolbar-group">
+            <div class="search-field">
+                <svg class="search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input class="input" type="search" data-table-search
+                       placeholder="{% trans '搜索 IP、ID、别名…' %}"
+                       aria-label="{% trans '搜索连接日志' %}">
+            </div>
+        </div>
+        <div class="toolbar-group">
+            <span class="result-count" data-result-count>{{ page_obj|length }} / {{ page_obj|length }}</span>
+        </div>
+    </div>
+
+    <div class="table-scroll">
+        <table class="rd-table" data-table>
+            <thead>
+                <tr>
+                    <th data-sort="text">{% trans "用户IP" %}</th>
+                    <th data-sort="text">{% trans "用户ID" %}</th>
+                    <th data-sort="text">{% trans "用户别名" %}</th>
+                    <th data-sort="text">{% trans "远程ID" %}</th>
+                    <th data-sort="text">{% trans "远程别名" %}</th>
+                    <th data-sort="text">{% trans "连接开始时间" %}</th>
+                    <th data-sort="text">{% trans "连接结束时间" %}</th>
+                    <th data-sort="text">{% trans "时长" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for one in page_obj %}
+                <tr data-row
+                    data-search="{{ one.from_ip }} {{ one.from_id }} {{ one.from_alias }} {{ one.rid }} {{ one.alias }}">
+                    <td class="mono">{{ one.from_ip|default:"—" }}</td>
+                    <td class="mono">{{ one.from_id|default:"—" }}</td>
+                    <td>{{ one.from_alias|default:"—" }}</td>
+                    <td class="mono">{{ one.rid|default:"—" }}</td>
+                    <td>{{ one.alias|default:"—" }}</td>
+                    <td class="muted">{{ one.conn_start|default:"—" }}</td>
+                    <td class="muted">{{ one.conn_end|default:"—" }}</td>
+                    <td class="mono">
+                        {% if one.duration == -1 %}<span class="muted">—</span>{% else %}{{ one.duration }}{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8"><div class="empty-state">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                    <p>{% trans "暂无连接日志" %}</p>
+                </div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state" data-table-empty style="display:none;">
+        <svg class="icon-svg" aria-hidden="true"><use href="#i-search"></use></svg>
+        <p>{% trans "没有匹配的记录，试试更换关键词。" %}</p>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="rd-pagination">
+        <span class="muted" style="font-size:.8rem;">
+            {% trans "共" %} {{ page_obj.paginator.count }} {% trans "条记录" %}
+        </span>
+        <nav class="pagination is-small" role="navigation" aria-label="pagination">
+            {% if page_obj.has_previous %}
+            <a class="pagination-previous" href="?page={{ page_obj.previous_page_number }}">{% trans "上一页" %}</a>
+            {% else %}
+            <a class="pagination-previous" disabled>{% trans "上一页" %}</a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+            <a class="pagination-next" href="?page={{ page_obj.next_page_number }}">{% trans "下一页" %}</a>
+            {% else %}
+            <a class="pagination-next" disabled>{% trans "下一页" %}</a>
+            {% endif %}
+
+            <ul class="pagination-list">
+                <li>
+                    <span class="pagination-link is-current">
+                        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

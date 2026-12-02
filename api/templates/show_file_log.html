@@ -1,68 +1,116 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load my_filters %}
-{% block title %}RustDesk WebUI{% endblock %}
+{% block title %}{% trans "文件传输日志" %} · RustDesk API Server{% endblock %}
+
 {% block content %}
-<div style="padding: 20px; background-color: #F2F2F2;">
-  <div class="layui-row layui-col-space15">
-    <div class="layui-col-md15">
-      <div class="layui-card">
-        <div class="layui-card-header">{{ "文件传输日志" | translate }}:【{{u.username}}】</div>
-        <div class="layui-card-body">
-          <table class="layui-table">
-            <thead>
-              <tr>
-                <th>{{ "文件" | translate }}</th>
-                <th>{{ "远程ID" | translate }}</th>
-                <th>{{ "远程别名" | translate }}</th>
-                <th>{{ "用户ID" | translate }}</th>
-                <th>{{ "用户别名" | translate }}</th>
-                <th>{{ "用户IP" | translate }}</th>
-                <th>{{ "文件大小" | translate }}</th>
-                <th>{{ "发送/接受" | translate }}</th>
-                <th>{{ "记录于" | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for one in page_obj %}
-              <tr>
-                <td>{{one.file}}</td>
-                <td>{{one.remote_id}} </td>
-                <td>{{one.remote_alias}}</td>
-                <td>{{one.user_id}}</td>
-                <td>{{one.user_alias}}</td>
-                <td>{{one.user_ip}}</td>
-                <td>{{one.filesize}}</td>
-                {% if one.direction == 0 %}
-                <td>User Received File</td>
-                {% else %}
-                <td>User Sent File</td>
-                {% endif %}
-                <td>{{one.logged_at}}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+<div class="page-head">
+    <div>
+        <h1><span class="accent">{% trans "文件传输日志" %}</span></h1>
+        <p class="subtitle">{{ "用户名"|translate }}：<strong>{{ u.username }}</strong> &middot; {% trans "查看文件的发送与接收记录" %}</p>
     </div>
-    <div class="layui-col-md4 layui-col-md-offset4">
-      <span class="step-links">
-          {% if page_obj.has_previous %}
-              <button class="layui-btn" ><a href="?page=1">&laquo; {{ "首页" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.previous_page_number }}">{{ "Previous" | translate }}</a></button>
-          {% endif %}
-          {% if page_obj.paginator.num_pages > 1 %}
-          <span class="current">
-              {{ "页码 #" | translate }} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-          </span>
-          {% endif %}
-          {% if page_obj.has_next %}
-              <button class="layui-btn" > <a href="?page={{ page_obj.next_page_number }}">{{ "Next" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.paginator.num_pages }}">{{ "Last" | translate  }} &raquo;</a></button>
-          {% endif %}
-      </span>
-  </div>  
-  </div>
+    <div class="page-actions">
+        <a class="button is-ghost is-small" href="">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-file-text"></use></svg>
+            {% trans "刷新" %}
+        </a>
+    </div>
 </div>
 
+<div class="app-card" data-table-card>
+    <div class="table-toolbar">
+        <div class="toolbar-group">
+            <div class="search-field">
+                <svg class="search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input class="input" type="search" data-table-search
+                       placeholder="{% trans '搜索文件、ID、IP…' %}"
+                       aria-label="{% trans '搜索文件日志' %}">
+            </div>
+        </div>
+        <div class="toolbar-group">
+            <span class="result-count" data-result-count>{{ page_obj|length }} / {{ page_obj|length }}</span>
+        </div>
+    </div>
+
+    <div class="table-scroll">
+        <table class="rd-table" data-table>
+            <thead>
+                <tr>
+                    <th data-sort="text">{% trans "文件" %}</th>
+                    <th data-sort="text">{% trans "远程ID" %}</th>
+                    <th data-sort="text">{% trans "远程别名" %}</th>
+                    <th data-sort="text">{% trans "用户ID" %}</th>
+                    <th data-sort="text">{% trans "用户别名" %}</th>
+                    <th data-sort="text">{% trans "用户IP" %}</th>
+                    <th data-sort="text">{% trans "文件大小" %}</th>
+                    <th data-sort="text">{% trans "方向" %}</th>
+                    <th data-sort="text">{% trans "记录于" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for one in page_obj %}
+                <tr data-row
+                    data-search="{{ one.file }} {{ one.remote_id }} {{ one.remote_alias }} {{ one.user_id }} {{ one.user_alias }} {{ one.user_ip }}">
+                    <td>
+                        <span class="text-truncate" title="{{ one.file }}">{{ one.file|default:"—" }}</span>
+                    </td>
+                    <td class="mono">{{ one.remote_id|default:"—" }}</td>
+                    <td>{{ one.remote_alias|default:"—" }}</td>
+                    <td class="mono">{{ one.user_id|default:"—" }}</td>
+                    <td>{{ one.user_alias|default:"—" }}</td>
+                    <td class="mono">{{ one.user_ip|default:"—" }}</td>
+                    <td class="mono">{{ one.filesize|default:"—" }}</td>
+                    <td>
+                        {% if one.direction == 0 %}
+                        <span class="rd-tag is-info">{% trans "接收" %}</span>
+                        {% else %}
+                        <span class="rd-tag is-warning">{% trans "发送" %}</span>
+                        {% endif %}
+                    </td>
+                    <td class="muted">{{ one.logged_at|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9"><div class="empty-state">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                    <p>{% trans "暂无文件传输日志" %}</p>
+                </div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state" data-table-empty style="display:none;">
+        <svg class="icon-svg" aria-hidden="true"><use href="#i-search"></use></svg>
+        <p>{% trans "没有匹配的记录，试试更换关键词。" %}</p>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="rd-pagination">
+        <span class="muted" style="font-size:.8rem;">
+            {% trans "共" %} {{ page_obj.paginator.count }} {% trans "条记录" %}
+        </span>
+        <nav class="pagination is-small" role="navigation" aria-label="pagination">
+            {% if page_obj.has_previous %}
+            <a class="pagination-previous" href="?page={{ page_obj.previous_page_number }}">{% trans "上一页" %}</a>
+            {% else %}
+            <a class="pagination-previous" disabled>{% trans "上一页" %}</a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+            <a class="pagination-next" href="?page={{ page_obj.next_page_number }}">{% trans "下一页" %}</a>
+            {% else %}
+            <a class="pagination-next" disabled>{% trans "下一页" %}</a>
+            {% endif %}
+
+            <ul class="pagination-list">
+                <li>
+                    <span class="pagination-link is-current">
+                        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

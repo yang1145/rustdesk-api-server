@@ -1,58 +1,131 @@
 {% load static %}
 {% load i18n %}
 <!DOCTYPE html>
-<html>
-
+<html lang="{{ LANGUAGE_CODE|default:'zh-hans' }}">
 <head>
     <meta charset="utf-8">
-    <title>{% block title %}{% endblock %}</title>
+    <title>{% block title %}RustDesk API Server{% endblock %}</title>
     <meta name="renderer" content="webkit">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    <link rel="stylesheet" href="{% static 'layui/css/layui.css' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+        (function () {
+            try {
+                var theme = localStorage.getItem('rd-theme');
+                if (!theme) {
+                    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="{% static 'vendor/bulma/bulma.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {% block link %}{% endblock %}
 </head>
+<body data-msg-copied="{% trans '已复制到剪贴板' %}"
+      data-msg-copy-failed="{% trans '复制失败，请手动复制' %}"
+      data-msg-dark="{% trans '切换到暗色模式' %}"
+      data-msg-light="{% trans '切换到亮色模式' %}">
+{% include "_icons.html" %}
 
-<body>
-    <script src={% static "layui/layui.js" %}></script>
-    <script>
-        layui.use('element', function () {
-            var element = layui.element; //导航的hover效果、二级菜单等功能，需要依赖element模块
+<nav class="navbar app-navbar" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+        <a class="navbar-item brand" href="/">
+            <span class="brand-mark">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
+            </span>
+            <span class="brand-name">RustDesk API<small>Server Console</small></span>
+        </a>
+        <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false" data-target="mainNav">
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+        </a>
+    </div>
 
-            //监听导航点击
-            element.on('nav(demo)', function (elem) {
-                //console.log(elem)
-                layer.msg(elem.text());
-            });
-        });
-    </script>
+    <div id="mainNav" class="navbar-menu">
+        <div class="navbar-start">
+            <a class="navbar-item {% if request.path == '/' or request.path == '/api/work' and request.GET.show_type != 'admin' %}is-active{% endif %}"
+               href="/">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-gauge"></use></svg>
+                {% trans "首页" %}
+            </a>
+            {% if u.is_admin %}
+            <a class="navbar-item {% if request.path == '/api/work' and request.GET.show_type == 'admin' %}is-active{% endif %}"
+               href="/api/work?show_type=admin">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-server"></use></svg>
+                {% trans "所有设备" %}
+            </a>
+            {% endif %}
+            <a class="navbar-item {% if request.path == '/api/share' %}is-active{% endif %}" href="/api/share">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-share"></use></svg>
+                {% trans "分享" %}
+            </a>
+            <a class="navbar-item" href="/webui" target="_blank" rel="noopener">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-globe"></use></svg>
+                {% trans "网页控制" %}
+            </a>
+            {% if u.is_admin %}
+            <a class="navbar-item {% if request.path == '/api/conn_log' %}is-active{% endif %}" href="/api/conn_log">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-activity"></use></svg>
+                {% trans "连接日志" %}
+            </a>
+            <a class="navbar-item {% if request.path == '/api/file_log' %}is-active{% endif %}" href="/api/file_log">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-file-text"></use></svg>
+                {% trans "文件传输日志" %}
+            </a>
+            <a class="navbar-item" href="/admin" target="_blank" rel="noopener">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-shield"></use></svg>
+                {% trans "管理后台" %}
+            </a>
+            {% endif %}
+        </div>
 
-    <ul class="layui-nav">
-        <li class="layui-nav-item"><a href="/">{% trans "首页" %}</a></li>
-        {% if u.is_admin %}
-        <li class="layui-nav-item"><a href="/api/work?show_type=admin">{% trans "所有设备" %}</a>
-        </li>
-        {% endif %}
-        <li class="layui-nav-item"><a href="/api/share">{% trans "分享" %}</a></li>
-        <li class="layui-nav-item"><a href="/webui" target="_blank">{% trans "网页控制" %}</a></li>
+        <div class="navbar-end">
+            <div class="navbar-item">
+                <button type="button" class="icon-btn" data-theme-toggle aria-label="{% trans '切换主题' %}">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-moon"></use></svg>
+                </button>
+            </div>
+            <div class="navbar-item">
+                <span class="user-chip">
+                    <span class="avatar">{% if u.username %}{{ u.username|slice:":1"|upper }}{% else %}?{% endif %}</span>
+                    <span class="user-meta">
+                        <strong>{% if u.username %}{{ u.username }}{% else %}{% trans "未登录" %}{% endif %}</strong>
+                        <span>{% if u.is_admin %}{% trans "管理员" %}{% else %}{% trans "普通用户" %}{% endif %}</span>
+                    </span>
+                </span>
+            </div>
+            <div class="navbar-item">
+                <a class="button is-ghost is-small" href="/api/user_action?action=logout">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-logout"></use></svg>
+                    {% trans "退出" %}
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
 
-        {% if u.is_admin %}
-        <li class="layui-nav-item">
-            <a href="">{% trans "日志" %}</a>
-            <dl class="layui-nav-child">
-                <dd><a href="/api/conn_log">{% trans "连接日志" %}</a></dd>
-                <dd><a href="/api/file_log">{% trans "文件传输日志" %}</a></dd>
-            </dl>
-        </li>
-        <li class="layui-nav-item"><a href="/admin" target="_blank">{% trans "管理后台" %}</a></li>
-        {% endif %}
-        <li class="layui-nav-item"><a href="/api/user_action?action=logout" target="_blank">{% trans "退出" %}</a></li>
-    </ul>
-
-    <fieldset class="layui-elem-field layui-field-title" style="margin-top: 20px;">
-        <legend>{% block legend_name %}{% endblock %}</legend>
-    </fieldset>
+<main class="app-main">
     {% block content %}{% endblock %}
-</body>
+</main>
 
+<footer class="app-footer">
+    <span class="footer-brand">
+        <span class="brand-mark">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-monitor"></use></svg>
+        </span>
+        RustDesk API Server
+    </span>
+    <span>Django &middot; Bulma &middot; Vanilla JS</span>
+</footer>
+
+<div id="toast-container" aria-live="polite"></div>
+
+<script src="{% static 'js/app.js' %}"></script>
+{% block script %}{% endblock %}
+</body>
 </html>

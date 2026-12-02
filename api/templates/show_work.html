@@ -1,148 +1,246 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load my_filters %}
-{% block title %}RustDesk WebUI{% endblock %}
-{% block legend_name %}{{ "综合屏" | translate }}{% endblock %}
+{% block title %}{% if show_all %}{% trans "所有设备" %}{% else %}{% trans "我的设备" %}{% endif %} · RustDesk API Server{% endblock %}
+
 {% block content %}
-<div style="padding: 20px; background-color: #F2F2F2;">
-  <div class="layui-row layui-col-space15">
-    {% if not show_all %}
-    <div class="layui-col-md15">
-      <div class="layui-card">
-        <div class="layui-card-header">{{ "设备统计" | translate }} - 【{{ "用户名" | translate }}:{{u.username}}】</div>
-        <div class="layui-card-body">
-          <table class="layui-table">
-            <thead>
-              <tr>
-                <th>{{ "客户端ID" | translate }}</th>
-                <th>{{ "版本" | translate }}</th>
-                <th>{{ "连接密码" | translate }}</th>
-                <th>{{ "系统用户名" | translate }}</th>
-                <th>{{ "计算机名" | translate }}</th>
-                <th>{{ "别名" | translate }}</th>
-                <th>{{ "平台" | translate }}</th>
-                <th>{{ "系统" | translate }}</th>
-                <th>{{ "CPU" | translate }}</th>
-                <th>{{ "内存" | translate }}</th>
-                <th>{{ "IP" | translate }}</th>
-                <th>{{ "注册时间" | translate }}</th>
-                <th>{{ "更新时间" | translate }}</th>
-                <th>{{ "状态" | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for one in page_obj %}
-              <tr>
-                <td>{{one.rid}} </td>
-                <td>{{one.version}}</td>
-                <td>{{one.has_rhash}}</td>
-                <td>{{one.username}}</td>
-                <td>{{one.hostname}}</td>
-                <td>{{one.alias}}</td>
-                <td>{{one.platform}}</td>
-                <td>{{one.os}}</td>
-                <td>{{one.cpu}}</td>
-                <td>{{one.memory}}</td>
-                <td>{{one.ip_address}}</td>
-                <td>{{one.create_time}}</td>
-                <td>{{one.update_time}}</td>
-                <td>{{one.status}} </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+<div class="page-head">
+    <div>
+        <h1>{% if show_all %}{% trans "所有设备" %}{% else %}<span class="accent">{% trans "我的设备" %}</span>{% endif %}</h1>
+        <p class="subtitle">
+            {% if show_all %}
+                {% trans "查看全部用户的设备与在线状态" %}
+            {% else %}
+                {{ "用户名"|translate }}：<strong>{{ u.username }}</strong>
+            {% endif %}
+        </p>
     </div>
-    <div class="layui-col-md4 layui-col-md-offset4">
-      <span class="step-links">
-          {% if page_obj.has_previous %}
-              <button class="layui-btn" ><a href="?page=1">&laquo; {{ "首页" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.previous_page_number }}">{{ "上一页" | translate }}</a></button>
-          {% endif %}
-          {% if page_obj.paginator.num_pages > 1 %}
-          <span class="current">
-              {{ "页码" | translate }} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-          </span>
-          {% endif %}
-          {% if page_obj.has_next %}
-              <button class="layui-btn" > <a href="?page={{ page_obj.next_page_number }}">{{ "下一页" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?page={{ page_obj.paginator.num_pages }}">{{ "尾页" | translate }} &raquo;</a></button>
-          {% endif %}
-      </span>
-  </div>
-    {% endif %}
-
-
-    {% if u.is_admin and show_all %}
-    <div class="layui-col-md15">
-      <div class="layui-card">
-        <div class="layui-card-header">{{ "全部用户" | translate }} &raquo;
-          <div class="layui-btn" ><a href="/api/down_peers">{{ "导出xlsx" | translate }}</a></div>
-        </div>
-        <div class="layui-card-body">
-          <table class="layui-table">
-            <thead>
-              <tr>
-                <th>{{ "客户端ID" | translate }}</th>
-                <th>{{ "所属用户" | translate }}</th>
-                <th>{{ "版本" | translate }}</th>
-                <th>{{ "系统用户名" | translate }}</th>
-                <th>{{ "计算机名" | translate }}</th>
-                <th>{{ "系统" | translate }}</th>
-                <th>{{ "CPU" | translate }}</th>
-                <th>{{ "内存" | translate }}</th>
-                <th>{{ "IP" | translate }}</th>
-                <th>{{ "注册日期" | translate }}</th>
-                <th>{{ "更新时间" | translate }}</th>
-                <th>{{ "状态" | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-
-              {% for one in page_obj %}
-              <tr>
-                <td>{{one.rid}} </td>
-                <td>{{one.rust_user}} </td>
-                <td>{{one.version}} </td>
-                <td>{{one.username}} </td>
-                <td>{{one.hostname}} </td>
-                <td>{{one.os}} </td>
-                <td>{{one.cpu}} </td>
-                <td>{{one.memory}} </td>
-                <td>{{one.ip_address}}</td>
-                <td>{{one.create_time}} </td>
-                <td>{{one.update_time}} </td>
-                <td>{{one.status}} </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+    <div class="page-actions">
+        {% if u.is_admin %}
+            {% if show_all %}
+                <a class="button is-ghost is-small" href="/api/work">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-user"></use></svg>
+                    {% trans "只看我的设备" %}
+                </a>
+                <a class="button is-soft is-small" href="/api/down_peers">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-download"></use></svg>
+                    {% trans "导出xlsx" %}
+                </a>
+            {% else %}
+                <a class="button is-ghost is-small" href="/api/work?show_type=admin">
+                    <svg class="icon-svg" aria-hidden="true"><use href="#i-server"></use></svg>
+                    {% trans "查看所有设备" %}
+                </a>
+            {% endif %}
+        {% endif %}
+        <a class="button is-ghost is-small" href="">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-activity"></use></svg>
+            {% trans "刷新" %}
+        </a>
     </div>
-    <div class="layui-col-md4 layui-col-md-offset4">
-      <span class="step-links">
-          {% if page_obj.has_previous %}
-              <button class="layui-btn" ><a href="?show_type=admin&page=1">&laquo; {{ "首页" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?show_type=admin&page={{ page_obj.previous_page_number }}">{{ "上一页" | translate }}</a></button>
-          {% endif %}
-          {% if page_obj.paginator.num_pages > 1 %}
-          <span class="current">
-              {{ "页码" | translate }} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-          </span>
-          {% endif %}
-          {% if page_obj.has_next %}
-              <button class="layui-btn" > <a href="?show_type=admin&page={{ page_obj.next_page_number }}">{{ "下一页" | translate }}</a></button>
-              <button class="layui-btn" ><a href="?show_type=admin&page={{ page_obj.paginator.num_pages }}">{{ "尾页" | translate }} &raquo;</a></button>
-          {% endif %}
-      </span>
-  </div>
-    {% endif %}
-
-
-
-
-  </div>
 </div>
 
+<div class="stat-grid">
+    <div class="stat-card">
+        <span class="stat-icon">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-server"></use></svg>
+        </span>
+        <div class="stat-body">
+            <div class="stat-value">{{ stats.total|default:page_obj.paginator.count }}</div>
+            <div class="stat-label">{% trans "设备总数" %}</div>
+        </div>
+    </div>
+    <div class="stat-card is-success">
+        <span class="stat-icon">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-wifi"></use></svg>
+        </span>
+        <div class="stat-body">
+            <div class="stat-value">{{ stats.online|default:0 }}</div>
+            <div class="stat-label">{% trans "在线设备" %}</div>
+        </div>
+    </div>
+    <div class="stat-card is-muted">
+        <span class="stat-icon">
+            <svg class="icon-svg" aria-hidden="true"><use href="#i-wifi-off"></use></svg>
+        </span>
+        <div class="stat-body">
+            <div class="stat-value">{{ stats.offline|default:0 }}</div>
+            <div class="stat-label">{% trans "离线设备" %}</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card" data-table-card>
+    <div class="table-toolbar">
+        <div class="toolbar-group">
+            <div class="search-field">
+                <svg class="search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input class="input" type="search" data-table-search
+                       placeholder="{% trans '搜索 ID、主机名、用户、IP…' %}"
+                       aria-label="{% trans '搜索设备' %}">
+            </div>
+            <div class="filter-chips">
+                <button type="button" class="chip is-active" data-status-filter="all">{% trans "全部" %}</button>
+                <button type="button" class="chip" data-status-filter="online">{% trans "在线" %}</button>
+                <button type="button" class="chip" data-status-filter="offline">{% trans "离线" %}</button>
+            </div>
+        </div>
+        <div class="toolbar-group">
+            <span class="result-count" data-result-count>{{ page_obj|length }} / {{ page_obj|length }}</span>
+            {% if u.is_admin and show_all %}
+            <a class="button is-soft is-small" href="/api/down_peers">
+                <svg class="icon-svg" aria-hidden="true"><use href="#i-download"></use></svg>
+                {% trans "导出" %}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-scroll">
+        <table class="rd-table" data-table>
+            <thead>
+                {% if show_all %}
+                <tr>
+                    <th data-sort="text">{% trans "客户端ID" %}</th>
+                    <th data-sort="text">{% trans "所属用户" %}</th>
+                    <th data-sort="text">{% trans "计算机名" %}</th>
+                    <th data-sort="text">{% trans "系统用户名" %}</th>
+                    <th data-sort="text">{% trans "版本" %}</th>
+                    <th data-sort="text">{% trans "系统" %}</th>
+                    <th data-sort="text">{% trans "CPU" %}</th>
+                    <th data-sort="num">{% trans "内存" %}</th>
+                    <th data-sort="text">{% trans "IP" %}</th>
+                    <th data-sort="text">{% trans "注册日期" %}</th>
+                    <th data-sort="text">{% trans "更新时间" %}</th>
+                    <th data-sort="text">{% trans "状态" %}</th>
+                </tr>
+                {% else %}
+                <tr>
+                    <th data-sort="text">{% trans "设备" %}</th>
+                    <th data-sort="text">{% trans "客户端ID" %}</th>
+                    <th data-sort="text">{% trans "系统用户名" %}</th>
+                    <th data-sort="text">{% trans "平台 / 系统" %}</th>
+                    <th data-sort="text">{% trans "CPU" %}</th>
+                    <th data-sort="num">{% trans "内存" %}</th>
+                    <th data-sort="text">{% trans "IP" %}</th>
+                    <th>{% trans "连接密码" %}</th>
+                    <th data-sort="text">{% trans "注册时间" %}</th>
+                    <th data-sort="text">{% trans "更新时间" %}</th>
+                    <th data-sort="text">{% trans "状态" %}</th>
+                </tr>
+                {% endif %}
+            </thead>
+            <tbody>
+                {% if show_all %}
+                    {% for one in page_obj %}
+                    <tr data-row
+                        data-status="{% if one.status == '在线'|translate %}online{% else %}offline{% endif %}"
+                        data-search="{{ one.rid }} {{ one.rust_user }} {{ one.hostname }} {{ one.username }} {{ one.version }} {{ one.os }} {{ one.ip_address }}">
+                        <td class="mono">{{ one.rid }}</td>
+                        <td><span class="rd-tag is-brand no-dot">{{ one.rust_user }}</span></td>
+                        <td><span class="cell-strong">{{ one.hostname|default:"—" }}</span></td>
+                        <td>{{ one.username|default:"—" }}</td>
+                        <td><span class="rd-tag no-dot">{{ one.version|default:"—" }}</span></td>
+                        <td>{{ one.os|default:"—" }}</td>
+                        <td class="text-truncate" title="{{ one.cpu }}">{{ one.cpu|default:"—" }}</td>
+                        <td class="mono">{{ one.memory|default:"—" }}</td>
+                        <td class="mono">{{ one.ip_address|default:"—" }}</td>
+                        <td class="muted">{{ one.create_time|default:"—" }}</td>
+                        <td class="muted">{{ one.update_time|default:"—" }}</td>
+                        <td>
+                            {% if one.status == '在线'|translate %}
+                            <span class="rd-tag is-online">{{ one.status }}</span>
+                            {% else %}
+                            <span class="rd-tag is-offline">{{ one.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="12"><div class="empty-state">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                        <p>{% trans "暂无设备数据" %}</p>
+                    </div></td></tr>
+                    {% endfor %}
+                {% else %}
+                    {% for one in page_obj %}
+                    <tr data-row
+                        data-status="{% if one.status == '在线'|translate %}online{% else %}offline{% endif %}"
+                        data-search="{{ one.rid }} {{ one.alias }} {{ one.hostname }} {{ one.username }} {{ one.platform }} {{ one.os }} {{ one.ip_address }}">
+                        <td>
+                            <div class="cell-strong">{{ one.alias|default:"—" }}</div>
+                            <div class="cell-sub">{{ one.hostname|default:"" }}</div>
+                        </td>
+                        <td class="mono">{{ one.rid }}</td>
+                        <td>{{ one.username|default:"—" }}</td>
+                        <td>
+                            <div>{{ one.platform|default:"—" }}</div>
+                            <div class="cell-sub">{{ one.os|default:"" }}</div>
+                        </td>
+                        <td class="text-truncate" title="{{ one.cpu }}">{{ one.cpu|default:"—" }}</td>
+                        <td class="mono">{{ one.memory|default:"—" }}</td>
+                        <td class="mono">{{ one.ip_address|default:"—" }}</td>
+                        <td>
+                            <span class="rd-tag no-dot {% if one.has_rhash == '是'|translate %}is-brand{% endif %}">{{ one.has_rhash }}</span>
+                        </td>
+                        <td class="muted">{{ one.create_time|default:"—" }}</td>
+                        <td class="muted">{{ one.update_time|default:"—" }}</td>
+                        <td>
+                            {% if one.status == '在线'|translate %}
+                            <span class="rd-tag is-online">{{ one.status }}</span>
+                            {% else %}
+                            <span class="rd-tag is-offline">{{ one.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="11"><div class="empty-state">
+                        <svg class="icon-svg" aria-hidden="true"><use href="#i-inbox"></use></svg>
+                        <p>{% trans "还没有设备，安装并启动 RustDesk 客户端后会自动出现。" %}</p>
+                    </div></td></tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state" data-table-empty style="display:none;">
+        <svg class="icon-svg" aria-hidden="true"><use href="#i-search"></use></svg>
+        <p>{% trans "没有匹配的设备，试试更换关键词。" %}</p>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="rd-pagination">
+        <span class="muted" style="font-size:.8rem;">
+            {% trans "共" %} {{ page_obj.paginator.count }} {% trans "台设备" %}
+        </span>
+        <nav class="pagination is-small" role="navigation" aria-label="pagination">
+            {% if page_obj.has_previous %}
+            <a class="pagination-previous"
+               href="?{% if show_all %}show_type=admin&{% endif %}page={{ page_obj.previous_page_number }}">
+                {% trans "上一页" %}
+            </a>
+            {% else %}
+            <a class="pagination-previous" disabled>{% trans "上一页" %}</a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+            <a class="pagination-next"
+               href="?{% if show_all %}show_type=admin&{% endif %}page={{ page_obj.next_page_number }}">
+                {% trans "下一页" %}
+            </a>
+            {% else %}
+            <a class="pagination-next" disabled>{% trans "下一页" %}</a>
+            {% endif %}
+
+            <ul class="pagination-list">
+                <li>
+                    <span class="pagination-link is-current">
+                        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}
