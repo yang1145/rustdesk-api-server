@@ -1,8 +1,6 @@
 # rustdesk-api-server
 
 
-[The English explanation is available by clicking here.](https://github.com/yang1145/rustdesk-api-server/blob/master/README_EN.md)
-
 <p align="center">
     <i>一个 python 实现的 Rustdesk API 接口，支持 WebUI 管理</i>
     <br/>
@@ -115,7 +113,7 @@ docker run -d \
   -p 21114:21114 \
   -e CSRF_TRUSTED_ORIGINS=http://yourdomain.com:21114 \ #防跨域信任来源，可选
   -e ID_SERVER=yourdomain.com \ #Web控制端使用的ID服务器
-  -v /yourpath/db:/rustdesk-api-server/db \ #修改/yourpath/db为你宿主机数据库挂载目录
+  -v ./data/db:/rustdesk-api-server/db \
   -v /etc/timezone:/etc/timezone:ro \
   -v /etc/localtime:/etc/localtime:ro \
   --network bridge \
@@ -135,7 +133,7 @@ services:
       - CSRF_TRUSTED_ORIGINS=http://yourdomain.com:21114 #防跨域信任来源，可选
       - ID_SERVER=yourdomain.com #Web控制端使用的ID服务器
     volumes:
-      - /yourpath/db:/rustdesk-api-server/db #修改/yourpath/db为你宿主机数据库挂载目录
+      - ./data/db:/rustdesk-api-server/db
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     network_mode: bridge
